@@ -1,4 +1,4 @@
-import { h, icon, iconButton, load, save, toast, topBar } from '../ui.js';
+import { h, icon, iconButton, load, newId, openForm, refresh, save, toast, topBar } from '../ui.js';
 
 const COLORS = {
   Orchid: '#c77ddb',
@@ -46,39 +46,30 @@ function edit(counter, onSave, onDelete) {
   const used = all().map((c) => c.color);
   const picked = counter?.color ?? names.find((n) => !used.includes(n)) ?? names[used.length % names.length];
 
-  const dialog = h('dialog', { 'aria-labelledby': 'edit-title', onclose: () => dialog.remove() },
-    h('form', {
-      method: 'dialog',
-      onsubmit: (event) => {
-        const data = new FormData(event.target);
-        onSave({
-          name: data.get('name').trim() || 'Counter',
-          count: clamp(data.get('count')),
-          color: data.get('color'),
-        });
-      },
-    },
-      h('h2', { id: 'edit-title' }, counter ? 'Edit counter' : 'New counter'),
-      h('label', {}, 'Name',
-        h('input', { name: 'name', maxlength: 40, autocomplete: 'off', placeholder: 'Blanket rows', value: counter?.name, autofocus: !counter })),
-      h('label', {}, counter ? 'Count' : 'Start at',
-        h('input', { name: 'count', type: 'number', inputmode: 'numeric', min: 0, max: MAX, step: 1, value: counter?.count ?? 0 })),
-      h('fieldset', {},
-        h('legend', {}, 'Color'),
-        h('div', { class: 'swatches' }, ...names.map((name) =>
-          h('input', { type: 'radio', name: 'color', value: name, 'aria-label': name, checked: name === picked, '--c': COLORS[name] })))),
-      h('div', { class: 'actions' },
-        onDelete && h('button', { type: 'button', class: 'text danger', onclick: () => { dialog.close(); onDelete(); } }, 'Delete'),
-        h('button', { type: 'button', class: 'text', onclick: () => dialog.close() }, 'Cancel'),
-        h('button', { class: 'primary' }, counter ? 'Save' : 'Add counter'))));
-  document.body.append(dialog);
-  dialog.showModal();
+  openForm({
+    title: counter ? 'Edit counter' : 'New counter',
+    submit: counter ? 'Save' : 'Add counter',
+    onSubmit: (data) => onSave({
+      name: data.get('name').trim() || 'Counter',
+      count: clamp(data.get('count')),
+      color: data.get('color'),
+    }),
+    onDelete,
+  },
+    h('label', {}, 'Name',
+      h('input', { name: 'name', maxlength: 40, autocomplete: 'off', placeholder: 'Blanket rows', value: counter?.name, autofocus: !counter })),
+    h('label', {}, counter ? 'Count' : 'Start at',
+      h('input', { name: 'count', type: 'number', inputmode: 'numeric', min: 0, max: MAX, step: 1, value: counter?.count ?? 0 })),
+    h('fieldset', {},
+      h('legend', {}, 'Color'),
+      h('div', { class: 'swatches' }, ...names.map((name) =>
+        h('input', { type: 'radio', name: 'color', value: name, 'aria-label': name, checked: name === picked, '--c': COLORS[name] })))));
 }
 
 function renderList(root, goUp) {
   const redraw = () => renderList(root, goUp);
   const add = () => edit(null, (values) => {
-    save('counters', [...all(), { id: Date.now().toString(36), ...values }]);
+    save('counters', [...all(), { id: newId(), ...values }]);
     redraw();
   });
   const counters = all();
@@ -100,8 +91,6 @@ function renderList(root, goUp) {
 function renderOne(root, id, goUp) {
   const counter = find(id);
   if (!counter) return goUp('#/counter');
-  // Undo can be tapped after leaving this screen, so redraw whatever is showing.
-  const refresh = () => dispatchEvent(new Event('toolkit:refresh'));
   const syncReset = () => { reset.disabled = find(id).count === 0; };
 
   const reset = iconButton('reset', 'Reset to 0', () => {
@@ -143,6 +132,7 @@ export default {
   id: 'counter',
   name: 'Counters',
   icon: 'plus',
+  color: '#35a9b0',
   summary: () => {
     const n = all().length;
     return n === 0 ? 'Count anything' : n === 1 ? '1 counter' : `${n} counters`;

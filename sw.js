@@ -3,6 +3,7 @@
 const CACHE = 'toolkit-v1';
 const FILES = [
   './', 'index.html', 'styles.css', 'ui.js', 'app.js', 'tools/counter.js',
+  'tools/last.js', 'tools/picker.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
