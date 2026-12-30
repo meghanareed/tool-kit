@@ -15,6 +15,8 @@ export function h(tag, props = {}, ...children) {
 
 const PATHS = {
   back: 'M19 12H5M11 6l-6 6 6 6',
+  forward: 'M5 12h14M13 6l6 6-6 6',
+  pattern: 'M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16',
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
@@ -68,7 +70,7 @@ export function toast(message, onUndo) {
   hide();
   el.append(h('div', { class: 'toast' },
     h('span', {}, message),
-    h('button', { type: 'button', onclick: () => { hide(); onUndo(); } }, 'Undo')));
+    onUndo && h('button', { type: 'button', onclick: () => { hide(); onUndo(); } }, 'Undo')));
   toastTimer = setTimeout(hide, 7000);
 }
 
@@ -84,7 +86,10 @@ export function load(key, fallback) {
 export function save(key, value) {
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    return true;
   } catch {
     alert('Your phone would not save that change. Storage may be full or blocked.');
+    return false;
   }
 }
+export const remove = (key) => localStorage.removeItem(PREFIX + key);

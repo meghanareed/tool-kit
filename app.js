@@ -1,10 +1,11 @@
 import { h, icon, load, save, topBar } from './ui.js';
 import counter from './tools/counter.js';
 import last from './tools/last.js';
+import pattern from './tools/pattern.js';
 import picker from './tools/picker.js';
 
 // To add a tool: write tools/<name>.js, import it, add it here, and list the file in sw.js.
-const TOOLS = [counter, last, picker];
+const TOOLS = [counter, pattern, last, picker];
 
 const root = document.getElementById('app');
 let current = null;
