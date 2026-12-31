@@ -3,7 +3,7 @@
 const CACHE = 'toolkit-v1';
 // vendor/pdfjs is large and only needed to add a PDF, so it is saved on first use.
 const FILES = [
-  './', 'index.html', 'styles.css', 'ui.js', 'app.js', 'tools/counter.js',
+  './', 'index.html', 'styles.css', 'ui.js', 'app.js', 'backup.js', 'version.js', 'tools/counter.js',
   'tools/last.js', 'tools/pattern.js', 'tools/pattern-parse.js', 'tools/picker.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

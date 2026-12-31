@@ -9,13 +9,17 @@ A phone app for small everyday tools. It is a plain web app with no build step: 
 - **Last time I…**: log when you did something and see how many days it has been, longest ago first. Tap an item for its history.
 - **Random picker**: flip a coin, roll dice, or pick from your own lists.
 
-Everything is saved on the phone only. Clearing the browser's site data erases it, so the tool list has buttons to save and restore a backup file.
+Everything is saved on the phone only. Clearing the browser's site data erases it, so Settings can save a backup file, or keep one up to date in a private GitHub repository. That needs a fine-grained key limited to the one repository with Contents read and write. The key is kept on the phone and never included in a backup.
 
 ## Run it locally
 
     python3 -m http.server 8000
 
 Then open http://localhost:8000.
+
+## Publish a change
+
+Raise the number and date in `version.js`, then update `main`. GitHub Pages publishes from there.
 
 ## Add a tool
 

@@ -18,6 +18,7 @@ const PATHS = {
   forward: 'M5 12h14M13 6l6 6-6 6',
   pattern: 'M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16',
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   reset: 'M4 4v5h5M4.6 9A8 8 0 1 1 4 13',
@@ -50,7 +51,8 @@ export const refresh = () => dispatchEvent(new Event('toolkit:refresh'));
 export const newId = () => Date.now().toString(36);
 
 // A pop-up form. onSubmit gets the form's FormData; onDelete adds a Delete button.
-export function openForm({ title, submit, onSubmit, onDelete }, ...fields) {
+// second is another choice, as [label, action].
+export function openForm({ title, submit, onSubmit, onDelete, second }, ...fields) {
   const dialog = h('dialog', { 'aria-labelledby': 'form-title', onclose: () => dialog.remove() },
     h('form', { method: 'dialog', onsubmit: (event) => onSubmit(new FormData(event.target)) },
       h('h2', { id: 'form-title' }, title),
@@ -58,6 +60,7 @@ export function openForm({ title, submit, onSubmit, onDelete }, ...fields) {
       h('div', { class: 'actions' },
         onDelete && h('button', { type: 'button', class: 'text danger', onclick: () => { dialog.close(); onDelete(); } }, 'Delete'),
         h('button', { type: 'button', class: 'text', onclick: () => dialog.close() }, 'Cancel'),
+        second && h('button', { type: 'button', class: 'text', onclick: () => { dialog.close(); second[1](); } }, second[0]),
         h('button', { class: 'primary' }, submit))));
   document.body.append(dialog);
   dialog.showModal();
@@ -168,10 +171,11 @@ export function save(key, value) {
 }
 export const remove = (key) => write(key, null);
 
-// Everything the app has saved, for a backup file.
-export const exportAll = () =>
-  Object.fromEntries(savedKeys().map((key) => [key.slice(PREFIX.length), load(key.slice(PREFIX.length))]));
+// Everything worth backing up. The GitHub key and the last screen stay on this phone.
+const LOCAL_ONLY = ['github', 'lastTool'];
+const backupKeys = () => savedKeys().map((key) => key.slice(PREFIX.length)).filter((key) => !LOCAL_ONLY.includes(key));
+export const exportAll = () => Object.fromEntries(backupKeys().map((key) => [key, load(key)]));
 export function importAll(data) {
-  savedKeys().map((key) => key.slice(PREFIX.length)).filter((key) => !(key in data)).forEach(remove);
-  return Object.entries(data).every(([key, value]) => save(key, value));
+  backupKeys().filter((key) => !(key in data)).forEach(remove);
+  return Object.entries(data).filter(([key]) => !LOCAL_ONLY.includes(key)).every(([key, value]) => save(key, value));
 }
