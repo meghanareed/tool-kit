@@ -9,7 +9,7 @@ A phone app for small everyday tools. It is a plain web app with no build step: 
 - **Last time I…**: log when you did something and see how many days it has been, longest ago first. Tap an item for its history.
 - **Random picker**: flip a coin, roll dice, or pick from your own lists.
 
-Everything is saved on the phone only. Clearing the browser's site data erases them.
+Everything is saved on the phone only. Clearing the browser's site data erases it, so the tool list has buttons to save and restore a backup file.
 
 ## Run it locally
 

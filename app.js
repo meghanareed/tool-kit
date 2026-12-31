@@ -1,4 +1,4 @@
-import { h, icon, load, save, topBar } from './ui.js';
+import { exportAll, h, icon, importAll, load, openForm, refresh, restoreSaved, save, toast, topBar } from './ui.js';
 import counter from './tools/counter.js';
 import last from './tools/last.js';
 import pattern from './tools/pattern.js';
@@ -17,13 +17,51 @@ function goUp(target) {
   else location.replace(target);
 }
 
+/* Backup file */
+
+function downloadBackup() {
+  const file = new Blob([JSON.stringify({ app: 'toolkit', saved: new Date().toISOString(), data: exportAll() })], { type: 'application/json' });
+  const link = h('a', { href: URL.createObjectURL(file), download: `toolkit-backup-${new Date().toLocaleDateString('sv')}.json` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+async function chooseBackup(event) {
+  const [file] = event.target.files;
+  event.target.value = '';
+  if (!file) return;
+  let backup;
+  try {
+    backup = JSON.parse(await file.text());
+  } catch { /* Handled below. */ }
+  if (backup?.app !== 'toolkit' || typeof backup.data !== 'object' || !backup.data) {
+    return toast('That isn’t a Toolkit backup file');
+  }
+  openForm({
+    title: 'Restore this backup?',
+    submit: 'Restore',
+    onSubmit: () => {
+      const before = exportAll();
+      if (importAll(backup.data)) toast('Backup restored', () => { importAll(before); refresh(); });
+      refresh();
+    },
+  }, h('p', { class: 'note' }, `Saved ${new Date(backup.saved).toLocaleString()}. It replaces everything in the app now.`));
+}
+
 function renderHome() {
   root.replaceChildren(
     topBar(null, 'Toolkit'),
     h('main', { class: 'tools' }, ...TOOLS.map((tool) =>
       h('a', { class: 'tool', href: `#/${tool.id}` },
         h('span', { class: 'tool-icon', '--c': tool.color }, icon(tool.icon)),
-        h('span', {}, h('strong', {}, tool.name), h('small', {}, tool.summary()))))));
+        h('span', {}, h('strong', {}, tool.name), h('small', {}, tool.summary()))))),
+    h('footer', { class: 'backup' },
+      h('p', { class: 'note' }, 'Everything is saved on this phone only. Keep a backup file in case it’s ever lost.'),
+      h('button', { class: 'text', type: 'button', onclick: downloadBackup }, 'Save a backup'),
+      h('label', { class: 'text file-button' }, 'Restore a backup',
+        h('input', { type: 'file', accept: '.json,application/json', onchange: chooseBackup }))));
 }
 
 function render() {
@@ -42,6 +80,8 @@ function navigate() {
   render();
   scrollTo(0, 0);
 }
+
+await restoreSaved();
 
 // Open straight into the last tool used.
 if (!location.hash) {

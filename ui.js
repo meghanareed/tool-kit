@@ -75,7 +75,81 @@ export function toast(message, onUndo) {
 }
 
 // Storage is shared by every site on the same github.io address, so keys are prefixed.
+//
+// Everything is saved twice. localStorage is quick to read but phones write it to disk
+// a few seconds late, so closing the app right after a change can lose it. The second
+// copy, in IndexedDB, is written straight away. Each save has a rising number, and
+// restoreSaved() uses whichever copy is newer when the app opens.
 const PREFIX = 'toolkit:';
+const REV = `${PREFIX}rev`;
+const savedRev = () => Number(localStorage.getItem(REV)) || 0;
+
+const database = new Promise((resolve, reject) => {
+  const request = indexedDB.open('toolkit', 1);
+  request.onupgradeneeded = () => request.result.createObjectStore('saved');
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+}).catch(() => null);
+
+async function writeCopy(change) {
+  const db = await database;
+  if (!db) return;
+  try {
+    change(db.transaction('saved', 'readwrite', { durability: 'strict' }).objectStore('saved'));
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function write(key, text) {
+  const rev = Math.max(Date.now(), savedRev() + 1);
+  if (text === null) localStorage.removeItem(PREFIX + key);
+  else localStorage.setItem(PREFIX + key, text);
+  localStorage.setItem(REV, rev);
+  writeCopy((store) => {
+    if (text === null) store.delete(PREFIX + key);
+    else store.put(text, PREFIX + key);
+    store.put(rev, REV);
+  });
+}
+
+const savedKeys = () => Object.keys(localStorage).filter((key) => key.startsWith(PREFIX) && key !== REV);
+
+// Run once, before anything is shown.
+export async function restoreSaved() {
+  const db = await database;
+  if (!db) return;
+  try {
+    const copy = await new Promise((resolve, reject) => {
+      const found = new Map();
+      const request = db.transaction('saved').objectStore('saved').openCursor();
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return resolve(found);
+        found.set(cursor.key, cursor.value);
+        cursor.continue();
+      };
+    });
+    if ((copy.get(REV) ?? 0) > savedRev()) {
+      savedKeys().forEach((key) => { if (!copy.has(key)) localStorage.removeItem(key); });
+      copy.forEach((value, key) => localStorage.setItem(key, value));
+    } else if (savedKeys().length && copy.get(REV) !== savedRev()) {
+      // The copy is missing or behind, such as the first time this version runs.
+      const rev = savedRev() || Date.now();
+      localStorage.setItem(REV, rev);
+      const now = savedKeys().map((key) => [key, localStorage.getItem(key)]);
+      writeCopy((store) => {
+        store.clear();
+        now.forEach(([key, value]) => store.put(value, key));
+        store.put(rev, REV);
+      });
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 export function load(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(PREFIX + key)) ?? fallback;
@@ -85,11 +159,19 @@ export function load(key, fallback) {
 }
 export function save(key, value) {
   try {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    write(key, JSON.stringify(value));
     return true;
   } catch {
     alert('Your phone would not save that change. Storage may be full or blocked.');
     return false;
   }
 }
-export const remove = (key) => localStorage.removeItem(PREFIX + key);
+export const remove = (key) => write(key, null);
+
+// Everything the app has saved, for a backup file.
+export const exportAll = () =>
+  Object.fromEntries(savedKeys().map((key) => [key.slice(PREFIX.length), load(key.slice(PREFIX.length))]));
+export function importAll(data) {
+  savedKeys().map((key) => key.slice(PREFIX.length)).filter((key) => !(key in data)).forEach(remove);
+  return Object.entries(data).every(([key, value]) => save(key, value));
+}
