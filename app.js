@@ -90,8 +90,9 @@ if (!location.hash) {
 }
 addEventListener('hashchange', navigate);
 addEventListener('toolkit:refresh', render);
-// Another tab changed something; don't redraw underneath an open dialog.
-const renderIfIdle = () => { if (!document.querySelector('dialog')) render(); };
+// Redraw for changes from elsewhere, but never under an open form or a file button:
+// opening the file picker leaves the app, and redrawing on return would lose the file.
+const renderIfIdle = () => { if (!document.querySelector('dialog, input[type=file]')) render(); };
 addEventListener('storage', renderIfIdle);
 // Coming back to the app on a later day should show the right number of days.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderIfIdle(); });
